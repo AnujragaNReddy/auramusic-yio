@@ -48,7 +48,21 @@ There are 20 themes, picked on first visit and in **Settings → Theme**. A them
 
 ## Sign-in: Google or phone (optional)
 
-Sign-in uses Firebase Authentication (Google, or phone number + SMS code behind Firebase's invisible reCAPTCHA). It only turns on when the four `VITE_FIREBASE_*` values are set in `.env` (see `.env.example`); without them no sign-in buttons appear. Enable both providers under Firebase → Authentication → Sign-in method. Signing in puts your name and photo on the profile. Favorites, playlists and stats still live in this browser (no cloud sync yet). When deploying, add the site's domain under Firebase → Authentication → Settings → Authorized domains.
+Sign-in uses Firebase Authentication (Google, or phone number + SMS code behind Firebase's invisible reCAPTCHA). It only turns on when the four `VITE_FIREBASE_*` values are set in `.env` (see `.env.example`); without them no sign-in buttons appear. Enable both providers under Firebase → Authentication → Sign-in method. Signing in puts your name and photo on the profile and syncs your library across devices (below). When deploying, add the site's domain under Firebase → Authentication → Settings → Authorized domains.
+
+### Library sync (Firestore)
+
+Signed in, your liked songs, playlists, saved albums, recent plays and listening stats are kept in Firestore at `libraries/{uid}` and merged live with every device you use. The library still lives in `localStorage` too, so the app works signed out and offline; changes made offline sync on the next connection.
+
+- Removals sync: un-liking or deleting a playlist on one device removes it everywhere (removals are remembered for 90 days).
+- Play counts and listening time are kept per device and added together, so two devices never overwrite each other's stats.
+- A library made while signed out is merged into the first account that signs in on that browser. Signing in with a different account loads that account's library instead of mixing the two.
+
+Setup, once per Firebase project:
+1. Firebase console → Build → **Firestore Database** → Create database (production mode, any region).
+2. Firestore → **Rules**: paste the contents of [`firestore.rules`](firestore.rules) and Publish. They let each signed-in user read and write only their own library.
+
+Settings → Profile & account shows the sync state, with a hint if Firestore isn't set up.
 
 ## Features
 
@@ -64,7 +78,7 @@ Sign-in uses Firebase Authentication (Google, or phone number + SMS code behind 
 
 ## Known limitations (v1)
 
-- **No cross-device sync**: even with Google sign-in, Liked Songs and playlists live in your browser's `localStorage` only. Clearing browser data or switching devices loses them. This is a deliberate scope choice for v1; the same accounts+database pattern used in the ChatterBox project (Node/Express/SQLite + JWT) could be added later if you want playlists to follow you across devices.
+- **Sync needs sign-in**: signed out, Liked Songs and playlists live only in this browser's `localStorage`; clearing browser data loses them. Sign in to keep them in Firestore. Edits to the same playlist on two devices at once keep the later one.
 - **Waveform is stylized, not real** — the API doesn't expose actual audio waveform data, so the scrubber shows a deterministic pattern seeded by song ID (same song always looks the same) rather than a true waveform.
 - **No real masters for most English/Western pop** — see the catalog gap note above.
 

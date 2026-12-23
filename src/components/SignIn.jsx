@@ -1,5 +1,7 @@
-import { Loader2, LogIn, LogOut, Smartphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Cloud, CloudOff, Loader2, LogIn, LogOut, RefreshCw, Smartphone } from 'lucide-react';
 import { useAuth } from '../store/AuthContext.jsx';
+import { useLibrary, syncMessage } from '../store/LibraryContext.jsx';
 import './SignIn.css';
 
 /** Google's multi-colour "G", as its sign-in branding asks for. */
@@ -45,6 +47,41 @@ export function SignInChoices() {
 }
 
 /** Signed-in account row for Settings: photo, name, email, sign out. */
+function ago(at) {
+  const s = Math.round((Date.now() - at) / 1000);
+  if (s < 45) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  return `${Math.round(s / 3600)} h ago`;
+}
+
+/** Where the library stands with the cloud copy, under the account row. */
+function SyncStatus() {
+  const { sync, syncNow } = useLibrary();
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 30000);
+    return () => clearInterval(t);
+  }, []);
+  if (sync.status === 'off') return null;
+  const busy = sync.status === 'connecting' || sync.status === 'saving';
+  return (
+    <p className={`gsi-sync ${sync.status === 'error' ? 'is-error' : ''}`} role="status">
+      {sync.status === 'error' ? <CloudOff size={16} /> : busy ? <Loader2 size={16} className="gsi-spin" /> : <Cloud size={16} />}
+      <span>
+        {sync.status === 'connecting' && 'Connecting your library…'}
+        {sync.status === 'saving' && 'Saving your library…'}
+        {sync.status === 'synced' && `Library synced across your devices · ${ago(sync.at)}`}
+        {sync.status === 'error' && syncMessage(sync.code)}
+      </span>
+      {sync.status === 'error' && (
+        <button type="button" className="gsi-retry" onClick={syncNow}>
+          <RefreshCw size={14} /> Retry
+        </button>
+      )}
+    </p>
+  );
+}
+
 export function AccountRow() {
   const { configured, ready, user, error, dialog, signOut } = useAuth();
   if (!configured) {
@@ -67,11 +104,12 @@ export function AccountRow() {
         <>
           <span className="gsi-who">
             <strong>{ready ? 'Not signed in' : 'Checking…'}</strong>
-            <small>Sign in with Google or your phone number.</small>
+            <small>Sign in with Google or your phone to sync favorites, playlists and stats across your devices.</small>
           </span>
           <SignInButton />
         </>
       )}
+      {user && <SyncStatus />}
       {error && !dialog && <p className="gsi-error" role="alert">{error}</p>}
     </div>
   );

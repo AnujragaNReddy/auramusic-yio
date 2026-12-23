@@ -1,0 +1,20 @@
+rules_version = '2';
+
+// Aura Music keeps each signed-in listener's library in one document,
+// libraries/{uid}. Only that listener can read or write it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /libraries/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.v == 1
+        && request.resource.data.liked is list
+        && request.resource.data.playlists is list;
+    }
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
