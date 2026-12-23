@@ -26,8 +26,12 @@ const DEFAULTS = {
   name: '',
   themeId: null,
   onboarded: false,
+  // 'auto' (Google photo when signed in, else the boy character),
+  // 'photo', 'boy' or 'girl'. Independent of the theme.
+  avatar: 'auto',
   themeSpeed: 'slow', // 'slow' (slow-motion spread) | 'normal'
   beatFx: true, // beat-reactive player visuals
+  playerView: 'cassette', // full-screen player scene: cassette | vinyl | dancer | speakers | classic
   motionFx: true, // animated theme backgrounds
   languages: ['telugu', 'hindi', 'tamil'],
   quality: '160',
@@ -41,6 +45,7 @@ function load() {
       const p = { ...DEFAULTS, ...raw };
       // Profiles from before themes: the old gender choice maps to its look.
       if (!p.themeId && raw.gender) p.themeId = raw.gender === 'female' ? 'lavender-dream' : 'slate-breeze';
+      if (raw.gender && !raw.avatar) p.avatar = raw.gender === 'female' ? 'girl' : 'boy';
       if (raw.gender || raw.themeId) p.onboarded = p.onboarded || Boolean(p.themeId);
       if (p.themeId && !THEMES.some((t) => t.id === p.themeId)) p.themeId = THEMES[0].id;
       delete p.gender;
@@ -101,6 +106,8 @@ export function ProfileProvider({ children }) {
     ...profile,
     theme: themeById(profile.themeId),
     displayName: profile.name.trim() || 'there',
+    // The drawn character (hero art, and the avatar when no photo is used).
+    character: profile.avatar === 'girl' ? 'girl' : 'boy',
     needsOnboarding: !profile.onboarded,
     updateProfile,
     setTheme,

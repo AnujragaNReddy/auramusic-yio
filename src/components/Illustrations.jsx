@@ -4,16 +4,17 @@
 
 import { mix } from '../themes/color.js';
 import { THEMES } from '../themes/themes.js';
+import { useProfile } from '../store/ProfileContext.jsx';
 
 /** The character's colours for a theme: its `art` block, filled in from the palette. */
-export function artPalette(theme = THEMES[0]) {
+export function artPalette(theme = THEMES[0], character) {
   const a = theme.art || {};
   const c = theme.c;
   const hair = a.hairColor || '#1f2c45';
   const hoodie = a.hoodie || c.sidebar[0];
   const band = a.band || mix(hoodie, '#000000', 0.15);
   return {
-    variant: a.hair === 'long' ? 'girl' : 'boy',
+    variant: character || (a.hair === 'long' ? 'girl' : 'boy'),
     skin: '#f4c7a6', skinShade: '#e3a985', blush: '#f19a8e',
     hair, hairHi: mix(hair, '#ffffff', 0.18), brow: mix(hair, '#000000', 0.1),
     hoodie, hoodieShade: mix(hoodie, '#000000', 0.2), strings: mix(hoodie, '#ffffff', 0.7),
@@ -93,8 +94,9 @@ function Hoodie({ c }) {
 }
 
 /** Head-and-shoulders portrait, for the sidebar and profile. */
-export function AvatarArt({ theme, className }) {
-  const c = artPalette(theme);
+export function AvatarArt({ theme, character, className }) {
+  const profile = useProfile();
+  const c = artPalette(theme, character || profile.character);
   const { variant } = c;
   return (
     <svg viewBox="0 0 200 200" className={className} role="img" aria-label="Your listener avatar">
@@ -105,8 +107,9 @@ export function AvatarArt({ theme, className }) {
 }
 
 /** The hero character: hands on the headphones, enjoying the music. */
-export function ListenerArt({ theme, className }) {
-  const c = artPalette(theme);
+export function ListenerArt({ theme, character, className }) {
+  const profile = useProfile();
+  const c = artPalette(theme, character || profile.character);
   const { variant } = c;
   return (
     <svg viewBox="0 0 200 200" className={className} aria-hidden="true">

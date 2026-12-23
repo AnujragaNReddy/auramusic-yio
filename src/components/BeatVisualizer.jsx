@@ -23,7 +23,7 @@ export function useBeatVars(ref, enabled = true) {
 }
 
 /** n log-spaced bands from 40 Hz to 12 kHz, each 0..1. */
-function bands(s, n, out) {
+export function bands(s, n, out) {
   const lo = 40;
   const hi = 12000;
   for (let i = 0; i < n; i++) {
@@ -175,6 +175,19 @@ const DRAW = {
     for (let i = 0; i < n; i++) {
       const bh = Math.max(2, v[i] * h * (0.85 + s.beat * 0.15));
       rr(g, i * slot + (slot - bw) / 2, (h - bh) / 2, bw, bh, bw / 2);
+      g.fill();
+    }
+  },
+  /** Bars mirrored around the middle: lows in the centre, highs at both ends. */
+  center(g, w, h, s, v, c) {
+    const n = v.length;
+    const slot = w / (n * 2);
+    const bw = Math.max(1.5, slot * 0.6);
+    g.fillStyle = grad(g, 0, 0, w, 0, c.b, c.a);
+    for (let k = 0; k < n * 2; k++) {
+      const i = k < n ? n - 1 - k : k - n;
+      const bh = Math.max(2, v[i] * h * (0.85 + s.beat * 0.15));
+      rr(g, k * slot + (slot - bw) / 2, (h - bh) / 2, bw, bh, bw / 2);
       g.fill();
     }
   },

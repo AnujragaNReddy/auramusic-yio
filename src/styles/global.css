@@ -197,7 +197,7 @@ img {
 .app-main {
   flex: 1;
   padding: var(--space-3) clamp(20px, 3vw, 40px) calc(var(--miniplayer-h) + 56px);
-  max-width: 1400px;
+  max-width: none;
   width: 100%;
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown, Play, Pause, SkipForward, SkipBack, Heart, ListMusic, Volume1, Volume2, VolumeX,
-  Shuffle, Repeat, Repeat1, Mic2, Laptop2,
+  Shuffle, Repeat, Repeat1, Mic2, Laptop2, CassetteTape, Disc3, PersonStanding, Speaker, CircleDot,
 } from 'lucide-react';
 import { usePlayer } from '../store/PlayerContext.jsx';
 import { useLibrary } from '../store/LibraryContext.jsx';
@@ -12,6 +12,10 @@ import LyricsOverlay from './LyricsOverlay.jsx';
 import AddToPlaylistMenu from './AddToPlaylistMenu.jsx';
 import BeatVisualizer, { useBeatVars } from './BeatVisualizer.jsx';
 import Cassette from './Cassette.jsx';
+import VinylView from './playerViews/VinylView.jsx';
+import DancerView from './playerViews/DancerView.jsx';
+import SpeakersView from './playerViews/SpeakersView.jsx';
+import ClassicView from './playerViews/ClassicView.jsx';
 import { subscribeBeat } from '../lib/beat.js';
 import { useProfile } from '../store/ProfileContext.jsx';
 import './NowPlayingOverlay.css';
@@ -37,6 +41,28 @@ function BpmChip() {
   );
 }
 
+// The scenes the full-screen player can show, picked from the tabs at the top.
+const VIEWS = [
+  { id: 'cassette', label: 'Cassette', Icon: CassetteTape },
+  { id: 'vinyl', label: 'Vinyl', Icon: Disc3 },
+  { id: 'dancer', label: 'Dancer', Icon: PersonStanding },
+  { id: 'speakers', label: 'Speakers', Icon: Speaker },
+  { id: 'classic', label: 'Classic', Icon: CircleDot },
+];
+
+function ViewTabs({ value, onChange }) {
+  return (
+    <div className="np-views" role="tablist" aria-label="Player view">
+      {VIEWS.map(({ id, label, Icon }) => (
+        <button key={id} role="tab" aria-selected={value === id} className={value === id ? 'active' : ''} onClick={() => onChange(id)} title={label}>
+          <Icon size={16} />
+          <span>{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function NowPlayingOverlay() {
   const {
     currentTrack, isPlaying, togglePlay, next, prev, hasNext, hasPrev,
@@ -46,7 +72,8 @@ export default function NowPlayingOverlay() {
   const { isLiked, toggleLike } = useLibrary();
   const [lyricsOpen, setLyricsOpen] = useState(false);
   const [devicesOpen, setDevicesOpen] = useState(false);
-  const { beatFx } = useProfile();
+  const { beatFx, playerView, updateProfile } = useProfile();
+  const view = VIEWS.some((v) => v.id === playerView) ? playerView : 'cassette';
   const rootRef = useRef(null);
   const open = expanded && Boolean(currentTrack);
   useBeatVars(rootRef, open && beatFx !== false);
@@ -54,7 +81,8 @@ export default function NowPlayingOverlay() {
   if (!open) return null;
   const liked = isLiked(currentTrack.id);
   const VolumeIcon = volume === 0 ? VolumeX : volume < 50 ? Volume1 : Volume2;
-  const progress = duration > 0 ? (position / duration) * 100 : 0;
+  const fraction = duration > 0 ? position / duration : 0;
+  const progress = fraction * 100;
 
   function handleTimelineClick(e) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -80,12 +108,22 @@ export default function NowPlayingOverlay() {
         </button>
       </header>
 
+      <ViewTabs value={view} onChange={(id) => updateProfile({ playerView: id })} />
+
       <div className="now-playing-body">
-        {/* A cassette playing the song, with the beat around it. */}
-        <div className="np-stage">
+        {/* The chosen scene, reacting to the beat. */}
+        <div className={`np-stage np-stage-${view}`}>
           <span className="np-glow" aria-hidden="true" />
-          <BeatVisualizer className="np-ring" variant="frame" bars={40} />
-          <Cassette track={currentTrack} isPlaying={isPlaying} progress={duration > 0 ? position / duration : 0} />
+          {view === 'cassette' && (
+            <>
+              <BeatVisualizer className="np-ring" variant="frame" bars={40} />
+              <Cassette track={currentTrack} isPlaying={isPlaying} progress={fraction} />
+            </>
+          )}
+          {view === 'vinyl' && <VinylView track={currentTrack} isPlaying={isPlaying} progress={fraction} />}
+          {view === 'dancer' && <DancerView isPlaying={isPlaying} />}
+          {view === 'speakers' && <SpeakersView track={currentTrack} isPlaying={isPlaying} />}
+          {view === 'classic' && <ClassicView track={currentTrack} />}
         </div>
 
         <div className="now-playing-info">

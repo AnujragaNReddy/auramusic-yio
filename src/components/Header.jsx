@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Bell, PanelRight } from 'lucide-react';
 import { usePlayer } from '../store/PlayerContext.jsx';
-import { useProfile } from '../store/ProfileContext.jsx';
 import { getHomeFeed } from '../api/jiosaavn.js';
-import { AvatarArt } from './Illustrations.jsx';
+import UserAvatar from './UserAvatar.jsx';
 import SignInButton from './SignIn.jsx';
-import { useAuth } from '../store/AuthContext.jsx';
 import './Header.css';
 
 const TITLES = {
@@ -126,8 +124,6 @@ export default function Header() {
   const [q, setQ] = useState(isSearchPage ? params.get('q') || '' : '');
   const inputRef = useRef(null);
   const { panelOpen, setPanelOpen, currentTrack } = usePlayer();
-  const { theme } = useProfile();
-  const { user } = useAuth();
 
   useEffect(() => {
     if (isSearchPage) setQ(params.get('q') || '');
@@ -183,7 +179,7 @@ export default function Header() {
         <WhatsNew />
         <SignInButton compact label="Sign in" />
         <Link to="/activity" className="header-avatar" aria-label="Your profile and activity">
-          {user?.photo ? <img src={user.photo} alt="" referrerPolicy="no-referrer" /> : <AvatarArt theme={theme} />}
+          <UserAvatar />
         </Link>
       </div>
     </header>

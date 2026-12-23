@@ -3,7 +3,8 @@ import {
   Home, Compass, Search, Heart, ListMusic, Disc3, Radio, Activity, Settings,
 } from 'lucide-react';
 import { useProfile } from '../store/ProfileContext.jsx';
-import { AvatarArt, CrownArt } from './Illustrations.jsx';
+import { CrownArt } from './Illustrations.jsx';
+import UserAvatar from './UserAvatar.jsx';
 import './Sidebar.css';
 
 const LINKS = [
@@ -26,7 +27,7 @@ export default function Sidebar() {
     <aside className="sidebar">
       <Link to="/activity" className="sidebar-profile">
         <span className="sidebar-avatar">
-          <AvatarArt theme={theme} />
+          <UserAvatar />
         </span>
         <span className="sidebar-hi">Hi, {displayName}!</span>
       </Link>
