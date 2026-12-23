@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown, Play, Pause, SkipForward, SkipBack, Heart, ListMusic, Volume1, Volume2, VolumeX,
   Shuffle, Repeat, Repeat1, Mic2, Laptop2,
@@ -10,7 +10,32 @@ import { formatTime } from '../lib/formatTime.js';
 import QueueDrawer from './QueueDrawer.jsx';
 import LyricsOverlay from './LyricsOverlay.jsx';
 import AddToPlaylistMenu from './AddToPlaylistMenu.jsx';
+import BeatVisualizer, { useBeatVars } from './BeatVisualizer.jsx';
+import Cassette from './Cassette.jsx';
+import { subscribeBeat } from '../lib/beat.js';
+import { useProfile } from '../store/ProfileContext.jsx';
 import './NowPlayingOverlay.css';
+
+/** The running tempo estimate, refreshed about once a second. */
+function BpmChip() {
+  const [bpm, setBpm] = useState(0);
+  useEffect(() => {
+    let last = 0;
+    return subscribeBeat((s) => {
+      const now = performance.now();
+      if (now - last > 1000) {
+        last = now;
+        setBpm(s.active ? s.bpm : 0);
+      }
+    });
+  }, []);
+  if (!bpm) return null;
+  return (
+    <span className="np-bpm" title="Estimated tempo from the beat analyser">
+      <i aria-hidden="true" /> {bpm} BPM
+    </span>
+  );
+}
 
 export default function NowPlayingOverlay() {
   const {
@@ -21,8 +46,12 @@ export default function NowPlayingOverlay() {
   const { isLiked, toggleLike } = useLibrary();
   const [lyricsOpen, setLyricsOpen] = useState(false);
   const [devicesOpen, setDevicesOpen] = useState(false);
+  const { beatFx } = useProfile();
+  const rootRef = useRef(null);
+  const open = expanded && Boolean(currentTrack);
+  useBeatVars(rootRef, open && beatFx !== false);
 
-  if (!expanded || !currentTrack) return null;
+  if (!open) return null;
   const liked = isLiked(currentTrack.id);
   const VolumeIcon = volume === 0 ? VolumeX : volume < 50 ? Volume1 : Volume2;
   const progress = duration > 0 ? (position / duration) * 100 : 0;
@@ -34,7 +63,7 @@ export default function NowPlayingOverlay() {
   }
 
   return (
-    <div className="now-playing">
+    <div className="now-playing" ref={rootRef}>
       <div className="now-playing-backdrop" style={{ backgroundImage: `url(${currentTrack.thumbnail})` }} />
       <div className="now-playing-scrim" />
 
@@ -42,15 +71,21 @@ export default function NowPlayingOverlay() {
         <button className="icon-btn" onClick={() => setExpanded(false)}>
           <ChevronDown size={22} />
         </button>
-        <span className="eyebrow">Now Playing</span>
+        <span className="np-head-mid">
+          <span className="eyebrow">Now Playing</span>
+          {beatFx !== false && <BpmChip />}
+        </span>
         <button className={`icon-btn ${liked ? 'liked' : ''}`} onClick={() => toggleLike(currentTrack)}>
           <Heart size={20} fill={liked ? 'currentColor' : 'none'} />
         </button>
       </header>
 
       <div className="now-playing-body">
-        <div className={`art-card ${isPlaying ? 'is-playing' : ''}`}>
-          <img src={currentTrack.thumbnail} alt="" />
+        {/* A cassette playing the song, with the beat around it. */}
+        <div className="np-stage">
+          <span className="np-glow" aria-hidden="true" />
+          <BeatVisualizer className="np-ring" variant="frame" bars={40} />
+          <Cassette track={currentTrack} isPlaying={isPlaying} progress={duration > 0 ? position / duration : 0} />
         </div>
 
         <div className="now-playing-info">

@@ -1,150 +1,124 @@
-// JioSaavn has no official public API. This talks to a community-run,
-// unofficial wrapper (https://saavn.sumit.co) that mirrors JioSaavn's own
-// internal endpoints — metadata (song/artist/album names, artwork,
-// language, year) AND the actual streamable audio files (`downloadUrl`).
-// It is NOT run by us or by JioSaavn, so it can go down, rate-limit, or
-// change shape without notice; every search degrades to an empty result
-// rather than throwing.
-//
-// Streaming JioSaavn's own licensed audio directly — rather than embedding
-// YouTube's official player, which is explicitly permitted by YouTube's
-// terms — is a real legal gray area. This app used to deliberately avoid
-// it for exactly that reason (see git history). It's used anyway now, by
-// choice, to get playback working without depending on any API key or
-// quota.
-const BASE = 'https://saavn.sumit.co/api';
+// Music data for the app. The primary source is this app's own /api (see
+// server/), which talks to JioSaavn's public web API the same way the
+// YoloAIO Android app does: official endpoints, stream URLs decrypted
+// server-side. The community mirror (saavn.sumit.co) is kept only as a
+// fallback for search and single-song lookups, e.g. when the static build
+// is hosted without the server.
+import { readProfile } from '../store/ProfileContext.jsx';
 
-async function saavnFetch(path, params) {
-  const url = new URL(`${BASE}${path}`);
-  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
-  const res = await fetch(url.toString());
-  if (!res.ok) throw new Error(`JioSaavn lookup failed (${res.status})`);
-  const body = await res.json();
-  if (!body?.success) throw new Error('JioSaavn lookup failed');
-  return body.data;
+const MIRROR = 'https://saavn.sumit.co/api';
+
+function prefs() {
+  const p = readProfile();
+  return { lang: p.languages.join(','), quality: p.quality };
 }
 
-// `downloadUrl` is an array of {quality, url} from lowest (12kbps) to
-// highest (320kbps) bitrate, all AAC-in-MP4 (plays fine in a plain <audio>
-// element). 160kbps is a good default — close to CD quality without being
-// wastefully large — falling back to whatever's available if that exact
-// tier is missing.
-function pickAudioUrl(downloadUrl) {
-  if (!downloadUrl?.length) return '';
-  const preferred = downloadUrl.find((d) => d.quality === '160kbps');
-  return (preferred || downloadUrl[downloadUrl.length - 1])?.url || '';
+async function api(path, params = {}) {
+  const qs = new URLSearchParams({ ...prefs(), ...params });
+  const res = await fetch(`/api/${path}?${qs}`);
+  if (!res.ok) throw new Error(`Music service error (${res.status})`);
+  const type = res.headers.get('content-type') || '';
+  // A static host answers unknown paths with index.html: treat as "no API".
+  if (!type.includes('application/json')) throw new Error('Music API not available');
+  return res.json();
 }
 
-function mapSong(s) {
-  const artist = s.artists?.primary?.map((a) => a.name).join(', ') || s.subtitle || 'Unknown artist';
-  const image = s.image?.[s.image.length - 1]?.url || s.image?.[0]?.url || '';
+// ── mirror fallback ──────────────────────────────────────────────────────
+
+function mirrorSong(s) {
+  const artist = s.artists?.primary?.map((a) => a.name).join(', ') || 'Unknown artist';
+  const byQuality = Object.fromEntries((s.downloadUrl || []).map((d) => [d.quality.replace('kbps', ''), d.url]));
+  const { quality } = prefs();
   return {
     id: s.id,
     title: s.name,
     artist,
     channel: artist,
     album: s.album?.name || '',
+    albumId: s.album?.id || '',
     language: s.language,
     year: s.year,
     durationSec: s.duration,
-    thumbnail: image,
-    // Convenience only — PlayerContext always re-resolves a fresh URL by
-    // `id` right before playing (see getJioSaavnSongById) rather than
-    // trusting this one, so a track saved hours/days ago still plays.
-    url: pickAudioUrl(s.downloadUrl),
+    thumbnail: s.image?.[s.image.length - 1]?.url || '',
+    url: byQuality[quality] || byQuality['160'] || s.downloadUrl?.[s.downloadUrl.length - 1]?.url || '',
+    urls: byQuality,
   };
 }
 
-function mapAlbum(a) {
-  const artist = a.artists?.primary?.map((x) => x.name).join(', ') || a.subtitle || '';
-  const image = a.image?.[a.image.length - 1]?.url || a.image?.[0]?.url || '';
-  return {
-    source: 'jiosaavn',
-    jiosaavnId: a.id,
-    name: a.name,
-    artist,
-    language: a.language,
-    year: a.year,
-    songCount: a.songCount,
-    image,
-  };
+async function mirror(path, params) {
+  const url = new URL(`${MIRROR}${path}`);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+  const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  const body = await res.json();
+  if (!res.ok || !body?.success) throw new Error('Mirror lookup failed');
+  return body.data;
 }
 
-// Repeat searches are cached locally purely for snappiness — there's no
-// quota or key to protect here, unlike the old YouTube-backed search — and
-// so concurrent duplicate calls (e.g. React re-renders) don't double-fetch.
-const CACHE_KEY = 'aura.search-cache.v2';
-const CACHE_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
-const inFlight = new Map();
+// ── public API ───────────────────────────────────────────────────────────
 
-function readCache() {
-  try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY)) || {};
-  } catch {
-    return {};
-  }
-}
-
-function writeCache(cache) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-  } catch {
-    /* storage full or unavailable — caching is a best-effort optimization */
-  }
-}
-
-function cached(key, fetcher) {
-  const cache = readCache();
-  const entry = cache[key];
-  if (entry && Date.now() - entry.at < CACHE_TTL_MS) return Promise.resolve(entry.result);
-  if (inFlight.has(key)) return inFlight.get(key);
-
-  const promise = fetcher()
-    .then((result) => {
-      const next = readCache();
-      next[key] = { at: Date.now(), result };
-      writeCache(next);
-      inFlight.delete(key);
-      return result;
-    })
-    .catch((err) => {
-      inFlight.delete(key);
-      throw err;
-    });
-  inFlight.set(key, promise);
+const memo = new Map();
+function remember(key, ttlMs, fn) {
+  const hit = memo.get(key);
+  if (hit && hit.until > Date.now()) return hit.promise;
+  const promise = fn().catch((err) => {
+    memo.delete(key);
+    throw err;
+  });
+  memo.set(key, { promise, until: Date.now() + ttlMs });
   return promise;
 }
 
-export async function searchJioSaavnSongs(query, { limit = 20 } = {}) {
-  return cached(`songs::${query}::${limit}`, async () => {
+export async function searchJioSaavnSongs(query, { limit = 30, page = 1 } = {}) {
+  const q = query.trim();
+  if (!q) return [];
+  return remember(`s:${q}:${limit}:${page}:${prefs().lang}`, 10 * 60e3, async () => {
     try {
-      const data = await saavnFetch('/search/songs', { query, limit });
-      return (data?.results || []).map(mapSong);
+      return (await api('search', { q, limit, page })).items;
     } catch {
-      return [];
+      try {
+        const data = await mirror('/search/songs', { query: q, limit, page });
+        return (data?.results || []).map(mirrorSong).filter((s) => s.url);
+      } catch {
+        return [];
+      }
     }
   });
 }
 
-export async function searchJioSaavnAlbums(query, { limit = 10 } = {}) {
-  return cached(`albums::${query}::${limit}`, async () => {
-    try {
-      const data = await saavnFetch('/search/albums', { query, limit });
-      return (data?.results || []).map(mapAlbum);
-    } catch {
-      return [];
-    }
-  });
+export async function searchJioSaavnAlbums(query) {
+  const q = query.trim();
+  if (!q) return [];
+  return remember(`sa:${q}`, 10 * 60e3, () => api('search-albums', { q }).then((d) => d.items).catch(() => []));
 }
 
-// Fetches one song fresh by its permanent JioSaavn id — used by
-// PlayerContext right before playing, so every track (search result,
-// curated pick, or something saved to Liked/Playlists days ago) always
-// gets a current `downloadUrl` rather than a possibly-stale baked-in one.
-// Deliberately not cached, for the same reason.
+export async function searchJioSaavnPlaylists(query) {
+  const q = query.trim();
+  if (!q) return [];
+  return remember(`sp:${q}`, 10 * 60e3, () => api('search-playlists', { q }).then((d) => d.items).catch(() => []));
+}
+
+/**
+ * A fresh, playable copy of one song. Used when a saved track has no URL or
+ * its URL failed, so songs liked weeks ago still play. Never cached.
+ */
 export async function getJioSaavnSongById(id) {
-  const data = await saavnFetch(`/songs/${encodeURIComponent(id)}`, {});
-  const song = Array.isArray(data) ? data[0] : data;
-  if (!song) throw new Error('Song not found');
-  return mapSong(song);
+  try {
+    const { items } = await api(`songs/${encodeURIComponent(id)}`);
+    if (items?.[0]?.url) return items[0];
+  } catch {
+    /* try the mirror */
+  }
+  const data = await mirror(`/songs/${encodeURIComponent(id)}`, {});
+  const song = mirrorSong(Array.isArray(data) ? data[0] : data);
+  if (!song.url) throw new Error('No playable audio for this song');
+  return song;
 }
+
+export const getHomeFeed = () => remember(`home:${prefs().lang}:${prefs().quality}`, 15 * 60e3, () => api('home'));
+export const getAlbum = (id) => remember(`al:${id}:${prefs().quality}`, 30 * 60e3, () => api(`album/${encodeURIComponent(id)}`));
+export const getPlaylist = (id) => remember(`pl:${id}:${prefs().quality}`, 30 * 60e3, () => api(`playlist/${encodeURIComponent(id)}`));
+export const getArtist = (id) => remember(`ar:${id}:${prefs().quality}`, 30 * 60e3, () => api(`artist/${encodeURIComponent(id)}`));
+
+/** Songs similar to `id` (JioSaavn song radio). Empty on any failure. */
+export const getSimilarSongs = (id) =>
+  remember(`reco:${id}`, 30 * 60e3, () => api(`reco/${encodeURIComponent(id)}`).then((d) => d.items || [])).catch(() => []);

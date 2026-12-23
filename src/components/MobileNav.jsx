@@ -1,13 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Compass, Search, Radio, Library } from 'lucide-react';
+import { Home, Compass, Search, Settings, Library } from 'lucide-react';
 import './MobileNav.css';
 
 const LINKS = [
   { to: '/', label: 'Home', icon: Home, match: (p) => p === '/' },
   { to: '/discover', label: 'Discover', icon: Compass, match: (p) => p.startsWith('/discover') },
   { to: '/search', label: 'Search', icon: Search, match: (p) => p.startsWith('/search') },
-  { to: '/atmosphere', label: 'Vibe', icon: Radio, match: (p) => p.startsWith('/atmosphere') },
-  { to: '/playlists', label: 'Library', icon: Library, match: (p) => ['/liked', '/playlists', '/albums', '/artists'].some((x) => p.startsWith(x)) },
+  { to: '/playlists', label: 'Library', icon: Library, match: (p) => ['/liked', '/playlist', '/albums', '/artists', '/atmosphere'].some((x) => p.startsWith(x)) },
+  { to: '/settings', label: 'Settings', icon: Settings, match: (p) => p.startsWith('/settings') },
 ];
 
 export default function MobileNav() {

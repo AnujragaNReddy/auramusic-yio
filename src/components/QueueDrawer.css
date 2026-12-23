@@ -98,7 +98,7 @@
   position: relative;
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -145,5 +145,5 @@
 }
 .queue-remove:hover {
   opacity: 1;
-  color: #ff6b6b;
+  color: #c9374a;
 }
