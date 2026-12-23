@@ -8,8 +8,9 @@ import SignInDialog from '../components/SignInDialog.jsx';
 // It turns on only when the four VITE_FIREBASE_* values are set (see
 // .env.example); without them the sign-in buttons are hidden and the app
 // works exactly as before. Signing in is never required: it puts your Google
-// name and photo on the profile. Favorites, playlists and stats stay in this
-// browser either way; there is no cloud sync yet.
+// name and photo on the profile and syncs the library (favorites, playlists,
+// saved albums, recent plays, stats) to Firestore so it follows the account
+// across devices; see LibraryContext and lib/librarySync.js.
 //
 // Firebase is loaded on demand (its own chunk) but preloaded as soon as the
 // app starts, so the Google popup can open straight from the click. Browsers
@@ -30,6 +31,17 @@ function loadFirebase() {
     return { auth, instance };
   });
   return loading;
+}
+
+let loadingStore = null;
+/** Firestore, loaded only once someone signs in. */
+export function loadFirestore() {
+  loadingStore ||= Promise.all([loadFirebase(), import('firebase/firestore')]).then(([{ instance }, fs]) => {
+    // Track fields that are missing are left out instead of failing the write.
+    const db = fs.initializeFirestore(instance.app, { ignoreUndefinedProperties: true });
+    return { fs, db };
+  });
+  return loadingStore;
 }
 
 const MESSAGES = {

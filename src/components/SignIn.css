@@ -39,3 +39,12 @@
 html[data-mode='dark'] .gsi-error { color: #ff9b8f; }
 .gsi-choices { display: flex; flex-wrap: wrap; gap: 10px; }
 .gsi-choices .gsi-btn { flex: 1 1 200px; }
+
+.gsi-sync { width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text-dim); }
+.gsi-sync svg { color: var(--accent); flex-shrink: 0; }
+.gsi-sync.is-error, .gsi-sync.is-error svg { color: #b42318; }
+html[data-mode='dark'] .gsi-sync.is-error, html[data-mode='dark'] .gsi-sync.is-error svg { color: #ff9b8f; }
+.gsi-sync span { flex: 1 1 200px; }
+.gsi-retry { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: var(--radius-pill); border: var(--border-w, 1px) solid var(--border); font-size: 12.5px; font-weight: 800; color: var(--text); }
+.gsi-spin { animation: gsi-spin 1s linear infinite; }
+@keyframes gsi-spin { to { transform: rotate(360deg); } }
