@@ -3,11 +3,16 @@ import { UserRound, Languages, AudioLines, Repeat, Trash2, Palette, Sparkles } f
 import { useProfile, LANGUAGE_OPTIONS, QUALITY_OPTIONS } from '../store/ProfileContext.jsx';
 import ThemePicker from '../components/ThemePicker.jsx';
 import { AccountRow } from '../components/SignIn.jsx';
+import { AvatarArt } from '../components/Illustrations.jsx';
+import { useAuth } from '../store/AuthContext.jsx';
 import { beatSupported } from '../lib/beat.js';
 import './SettingsPage.css';
 
 export default function SettingsPage() {
-  const { name, theme, themeSpeed, beatFx, motionFx, languages, quality, autoplay, updateProfile } = useProfile();
+  const { name, theme, avatar, themeSpeed, beatFx, motionFx, languages, quality, autoplay, updateProfile } = useProfile();
+  const { user } = useAuth();
+  const hasPhoto = Boolean(user?.photo);
+  const avatarNow = avatar === 'auto' ? (hasPhoto ? 'photo' : 'boy') : avatar === 'photo' && !hasPhoto ? 'boy' : avatar;
   const [draftName, setDraftName] = useState(name);
   const [cleared, setCleared] = useState(false);
 
@@ -76,6 +81,24 @@ export default function SettingsPage() {
             placeholder="Your name"
           />
         </label>
+        <div className="settings-avatar" role="radiogroup" aria-label="Avatar">
+          <span>Avatar</span>
+          {hasPhoto && (
+            <button role="radio" aria-checked={avatarNow === 'photo'} className={`settings-avatar-opt ${avatarNow === 'photo' ? 'selected' : ''}`} onClick={() => updateProfile({ avatar: 'photo' })}>
+              <img src={user.photo} alt="" referrerPolicy="no-referrer" />
+              <small>Google photo</small>
+            </button>
+          )}
+          {[
+            ['boy', 'Boy'],
+            ['girl', 'Girl'],
+          ].map(([value, label]) => (
+            <button key={value} role="radio" aria-checked={avatarNow === value} className={`settings-avatar-opt ${avatarNow === value ? 'selected' : ''}`} onClick={() => updateProfile({ avatar: value })}>
+              <AvatarArt theme={theme} character={value} />
+              <small>{label}</small>
+            </button>
+          ))}
+        </div>
         <AccountRow />
       </section>
 

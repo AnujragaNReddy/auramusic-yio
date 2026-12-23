@@ -3,7 +3,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
   align-items: start;
   gap: 20px;
-  max-width: 1180px;
+  max-width: none;
   margin-top: 8px;
 }
 
@@ -119,3 +119,11 @@
 .settings-speed > span { font-size: 14px; font-weight: 700; color: var(--text); margin-right: 6px; }
 .settings-toggle + .settings-desc { margin: 6px 0 14px 58px; }
 .settings-toggle + .settings-toggle, .settings-desc + .settings-toggle { margin-top: 12px; }
+
+.settings-avatar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.settings-avatar > span { width: 100%; font-size: 14px; font-weight: 700; color: var(--text); }
+.settings-avatar-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; border-radius: calc(16px * var(--rs)); border: 2px solid transparent; }
+.settings-avatar-opt img, .settings-avatar-opt svg { width: 64px; height: 64px; border-radius: var(--radius-round); object-fit: cover; background: var(--surface-elevated); }
+.settings-avatar-opt small { font-size: 12.5px; font-weight: 700; color: var(--text-dim); }
+.settings-avatar-opt.selected { border-color: var(--accent); }
+.settings-avatar-opt.selected small { color: var(--text); }

@@ -4,7 +4,7 @@ import { useLibrary } from '../store/LibraryContext.jsx';
 import { usePlayer } from '../store/PlayerContext.jsx';
 import { useProfile } from '../store/ProfileContext.jsx';
 import { summarize, weekSeries, formatHours } from '../lib/listeningStats.js';
-import { AvatarArt } from '../components/Illustrations.jsx';
+import UserAvatar from '../components/UserAvatar.jsx';
 import { ListeningChart } from '../components/DashboardCharts.jsx';
 import SongRow from '../components/SongRow.jsx';
 import './ProfilePage.css';
@@ -13,7 +13,7 @@ import './ProfilePage.css';
 export default function ProfilePage() {
   const { liked, playlists, recent, stats } = useLibrary();
   const { currentTrack, isPlaying, playQueue } = usePlayer();
-  const { displayName, theme } = useProfile();
+  const { displayName } = useProfile();
   const s = useMemo(() => summarize(stats, liked), [stats, liked]);
   const lastWeek = useMemo(() => weekSeries(stats, 1), [stats]);
   const thisWeek = useMemo(() => weekSeries(stats, 0), [stats]);
@@ -33,7 +33,7 @@ export default function ProfilePage() {
   return (
     <div className="profile-page">
       <div className="profile-header">
-        <div className="profile-avatar"><AvatarArt theme={theme} /></div>
+        <div className="profile-avatar"><UserAvatar /></div>
         <div>
           <h1>{displayName === 'there' ? 'You' : displayName}</h1>
           <p>Your listening, stored only in this browser</p>
