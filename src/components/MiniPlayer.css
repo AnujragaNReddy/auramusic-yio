@@ -11,9 +11,9 @@
   gap: 16px;
   padding: 0 12px 0 12px;
   background: var(--panel-bg);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  backdrop-filter: blur(var(--blur));
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-pill);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   z-index: 40;
   overflow: hidden;
@@ -45,10 +45,43 @@
 .mini-art {
   width: 58px;
   height: 58px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   object-fit: cover;
   flex-shrink: 0;
   border: 2px solid var(--border);
+  position: relative;
+  transform: scale(calc(1 + var(--beat, 0) * 0.08));
+  transition: transform 0.06s linear;
+}
+/* Vinyl Lounge spins the cover like a record. */
+html[data-decor='vinyl'] .mini-player.is-playing .mini-art {
+  animation: mini-spin 8s linear infinite;
+}
+@keyframes mini-spin { to { rotate: 360deg; } }
+
+/* The beat ring: a glow in the accent colour that flares on every beat. */
+.mini-art-wrap {
+  position: relative;
+  flex-shrink: 0;
+  display: block;
+  border-radius: var(--radius-round);
+  box-shadow: 0 0 0 calc(var(--beat, 0) * 6px) color-mix(in srgb, var(--accent) 35%, transparent),
+    0 0 calc(6px + var(--bass, 0) * 26px) color-mix(in srgb, var(--accent) calc(var(--bass, 0) * 90%), transparent);
+}
+
+.mini-viz {
+  position: absolute;
+  inset: 8px 0 8px 0;
+  width: 100%;
+  height: calc(100% - 16px);
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 0;
+}
+.mini-main,
+.mini-controls {
+  position: relative;
+  z-index: 1;
 }
 
 .mini-text {

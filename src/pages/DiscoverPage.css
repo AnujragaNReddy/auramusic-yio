@@ -17,7 +17,7 @@
 
 .mood-chip {
   padding: 10px 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-dim);
@@ -116,7 +116,7 @@
 .trending-row img {
   width: 48px;
   height: 48px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   object-fit: cover;
   flex-shrink: 0;
 }

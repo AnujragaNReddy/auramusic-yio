@@ -12,7 +12,7 @@
   height: 55vw;
   max-width: 640px;
   max-height: 640px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   filter: blur(140px);
   /* Kept deliberately subtle — this sits behind solid UI panels, not
      content that needs to contrast against it directly. */

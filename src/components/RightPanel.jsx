@@ -1,7 +1,10 @@
+import { useRef } from 'react';
 import { Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, X, Trash2 } from 'lucide-react';
 import { usePlayer } from '../store/PlayerContext.jsx';
 import { cleanTitle } from '../lib/titleClean.js';
 import { formatTime } from '../lib/formatTime.js';
+import BeatVisualizer, { useBeatVars } from './BeatVisualizer.jsx';
+import { useProfile } from '../store/ProfileContext.jsx';
 import './RightPanel.css';
 
 export default function RightPanel() {
@@ -10,6 +13,9 @@ export default function RightPanel() {
     position, duration, seekTo, shuffle, toggleShuffle, repeatMode, cycleRepeat,
     queue, index, jumpTo, removeFromQueue, setPanelOpen, setExpanded,
   } = usePlayer();
+  const { theme, beatFx } = useProfile();
+  const rootRef = useRef(null);
+  useBeatVars(rootRef, Boolean(currentTrack) && beatFx !== false);
 
   if (!currentTrack) return null;
   const progress = duration > 0 ? (position / duration) * 100 : 0;
@@ -22,7 +28,7 @@ export default function RightPanel() {
   }
 
   return (
-    <aside className="right-panel">
+    <aside className="right-panel" ref={rootRef}>
       <div className="right-panel-head">
         <span className="eyebrow">Now Playing</span>
         <button className="icon-btn" onClick={() => setPanelOpen(false)} title="Collapse panel">
@@ -33,6 +39,7 @@ export default function RightPanel() {
       <button className="right-panel-art" onClick={() => setExpanded(true)} title="Open full player">
         <img src={currentTrack.thumbnail} alt="" />
       </button>
+      <BeatVisualizer className="right-panel-viz" variant={theme.viz === 'radial' ? 'mirror' : theme.viz} bars={40} />
 
       <div className="right-panel-meta">
         <h3 title={currentTrack.title}>{cleanTitle(currentTrack.title)}</h3>

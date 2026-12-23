@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { AuthProvider, RequireAuth } from './useAuth';
 import './styles/global.css';
+import './styles/themes.css';
 
 // Sign-in stays off until VITE_AUTH_URL is set, so deploying this ahead of
 // the auth service changes nothing. There is no backend in this app, so

@@ -1,0 +1,206 @@
+/* Structural theme styles. Colours, fonts and corner scale are variables set
+   by themes/applyTheme.js; the attributes on <html> (data-surface,
+   data-layout, data-decor, data-mode) switch how things are *built* here:
+   borders, shadows, panel placement, textures and the spread animation.
+   Loaded after every component stylesheet, so these rules win. */
+
+html {
+  color-scheme: light;
+}
+html[data-mode='dark'] {
+  color-scheme: dark;
+}
+
+/* ── panels share the theme's surface ───────────────────────────────── */
+html[data-surface] .sidebar,
+html[data-surface] .mini-player,
+html[data-surface] .right-panel {
+  box-shadow: var(--shadow-panel);
+}
+html[data-surface] .mini-player {
+  background: var(--panel-bg);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
+}
+
+/* Surfaces with drawn edges: outline, sketch, brutal, pop, pixel, neon, ornate. */
+html:is([data-surface='outline'], [data-surface='sketch'], [data-surface='brutal'], [data-surface='pop'], [data-surface='pixel'], [data-surface='neon'], [data-surface='ornate'])
+  :is(.sidebar, .mini-player, .right-panel, .dash-hero, .stat-card, .dash-discover, .media-card, .app-header-search, .header-round, .pill, .chip-btn, .btn-ghost, .dash-mix) {
+  border: var(--border-w) solid var(--glass-border);
+}
+html:is([data-surface='brutal'], [data-surface='pop'], [data-surface='pixel'])
+  :is(.btn-solid, .round-play, .dash-hero-btn, .dash-discover-btn, .sidebar-promo-btn, .play-btn, .right-panel-play, .play-btn-lg) {
+  border: var(--border-w) solid var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+html:is([data-surface='brutal'], [data-surface='pop'], [data-surface='pixel']) :is(.btn-solid, .dash-hero-btn, .dash-discover-btn, .round-play):active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+html[data-surface='pixel'] .glass-card,
+html[data-surface='pixel'] .stat-card {
+  image-rendering: pixelated;
+}
+html[data-surface='brutal'] .sidebar-link.active,
+html[data-surface='pop'] .sidebar-link.active {
+  box-shadow: 3px 3px 0 var(--sidebar-text);
+}
+
+/* Sketch: wobbly hand-drawn outlines, like ink on paper. */
+html[data-surface='sketch'] :is(.glass-card, .stat-card, .dash-hero, .dash-discover, .media-card, .btn-solid, .btn-ghost, .chip-btn, .pill, .dash-hero-btn, .dash-discover-btn) {
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+html[data-surface='sketch'] .stat-card:nth-child(odd),
+html[data-surface='sketch'] .glass-card:nth-child(odd) {
+  transform: rotate(-0.4deg);
+}
+html[data-surface='sketch'] .stat-card:nth-child(even) {
+  transform: rotate(0.5deg);
+}
+html[data-surface='sketch'] .sidebar {
+  border-right: 2px dashed color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+/* Neumorphic clay: pressed-in active states, no borders. */
+html[data-surface='neu'] :is(.glass-card, .stat-card, .dash-hero, .dash-discover, .sidebar, .mini-player, .right-panel) {
+  border-color: transparent;
+}
+html[data-surface='neu'] :is(.sidebar-link.active, .pill.active, .app-header-search) {
+  box-shadow: var(--shadow-inset);
+  background: var(--bg);
+}
+html[data-surface='neu'] .pill.active {
+  color: var(--accent);
+}
+html[data-surface='neu'] .stat-card { background: var(--bg); }
+
+/* Neon: glowing type and controls. */
+html[data-surface='neon'] :is(h1, h2, .dash-hero-text h2, .app-header-title) {
+  text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+html[data-surface='neon'] :is(.btn-solid, .round-play, .dash-hero-btn, .play-btn, .right-panel-play, .play-btn-lg) {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+html[data-surface='neon'] .sidebar-link.active {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Ornate: a fine gold double frame. */
+html[data-surface='ornate'] :is(.dash-hero, .sidebar) {
+  outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: -8px;
+}
+
+/* Paper: a faint grain over every card (an overlay, so card colours stay). */
+html[data-surface='paper'] :is(.glass-card, .stat-card, .dash-hero) {
+  position: relative;
+}
+html[data-surface='paper'] :is(.glass-card, .stat-card, .dash-hero)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+html[data-surface='paper'][data-mode='dark'] :is(.glass-card, .stat-card, .dash-hero)::before {
+  mix-blend-mode: screen;
+  opacity: 0.6;
+}
+
+/* ── layout: flush puts the sidebar edge-to-edge ────────────────────── */
+html[data-layout='flush'] .sidebar {
+  margin: 0;
+  top: 0;
+  height: 100vh;
+  width: var(--sidebar-w);
+  border-radius: 0;
+  border-width: 0 var(--border-w) 0 0;
+  border-style: solid;
+  border-color: var(--glass-border);
+}
+html[data-layout='flush'][data-surface='pixel'] .sidebar,
+html[data-layout='flush'][data-surface='brutal'] .sidebar {
+  box-shadow: none;
+}
+html[data-layout='flush'] .sidebar-avatar {
+  border-radius: var(--radius-round);
+}
+html[data-layout='flush'] .right-panel {
+  border-radius: 0;
+}
+
+/* Headings in display fonts sometimes need a little more air. */
+html[data-theme='pixel-arcade'] :is(h1, h2, h3, .stat-value, .app-header-title) {
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+html[data-theme='notebook'] :is(h1, h2, h3, .app-header-title) {
+  letter-spacing: 0;
+}
+
+/* ── decor that sits on top of the page (CRT scanlines) ─────────────── */
+.theme-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+}
+.theme-overlay.scanlines {
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+.theme-overlay.crt {
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.35) 100%);
+}
+
+/* ── the theme spread ───────────────────────────────────────────────── */
+@property --vt-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-spreading::view-transition-group(root) {
+  animation-duration: var(--vt-dur, 2800ms);
+}
+html.theme-spreading::view-transition-new(root) {
+  /* The new theme is revealed through a soft-edged circle that grows from
+     the click until it covers the whole page. */
+  -webkit-mask-image: radial-gradient(circle at var(--vt-x) var(--vt-y), #000 calc(var(--vt-r) - 140px), rgba(0, 0, 0, 0.55) calc(var(--vt-r) - 40px), transparent var(--vt-r));
+  mask-image: radial-gradient(circle at var(--vt-x) var(--vt-y), #000 calc(var(--vt-r) - 140px), rgba(0, 0, 0, 0.55) calc(var(--vt-r) - 40px), transparent var(--vt-r));
+  animation: theme-spread var(--vt-dur, 2800ms) cubic-bezier(0.45, 0.05, 0.25, 1) both;
+}
+html.theme-spreading::view-transition-old(root) {
+  /* The old theme settles back slightly as it is covered. */
+  animation: theme-recede var(--vt-dur, 2800ms) ease-in both;
+}
+@keyframes theme-spread {
+  from { --vt-r: 0px; }
+  to { --vt-r: var(--vt-max); }
+}
+@keyframes theme-recede {
+  to { filter: saturate(0.6) brightness(0.92); }
+}
+
+.theme-wave {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-spreading::view-transition-new(root),
+  html.theme-spreading::view-transition-old(root) {
+    animation: none;
+  }
+}
