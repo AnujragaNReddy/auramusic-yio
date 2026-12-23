@@ -14,7 +14,7 @@
 .artist-card-photo {
   width: 120px;
   height: 120px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   overflow: hidden;
   border: 1px solid var(--border);
 }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search as SearchIcon, SearchX } from 'lucide-react';
-import { searchJioSaavnSongs } from '../api/jiosaavn.js';
+import { searchJioSaavnSongs, searchJioSaavnAlbums, searchJioSaavnPlaylists } from '../api/jiosaavn.js';
+import MediaCard from '../components/MediaCard.jsx';
 import { CURATED_TRACKS, CURATED_ALBUMS } from '../lib/curatedSongs.js';
 import { usePlayer } from '../store/PlayerContext.jsx';
 import SongCard from '../components/SongCard.jsx';
@@ -30,6 +31,7 @@ export default function SearchPage() {
   const query = params.get('q') || '';
   const [input, setInput] = useState(query);
   const [saavnResults, setSaavnResults] = useState(null);
+  const [collections, setCollections] = useState([]);
   const { currentTrack, isPlaying, playQueue } = usePlayer();
 
   useEffect(() => setInput(query), [query]);
@@ -41,8 +43,16 @@ export default function SearchPage() {
   // else needed before a result can go into the queue.
   useEffect(() => {
     if (!query) return;
+    let alive = true;
     setSaavnResults(null);
-    searchJioSaavnSongs(query, { limit: 24 }).then(setSaavnResults);
+    setCollections([]);
+    searchJioSaavnSongs(query, { limit: 30 }).then((r) => alive && setSaavnResults(r));
+    Promise.all([searchJioSaavnAlbums(query), searchJioSaavnPlaylists(query)]).then(([albums, playlists]) => {
+      if (alive) setCollections([...albums.slice(0, 10), ...playlists.slice(0, 6)]);
+    });
+    return () => {
+      alive = false;
+    };
   }, [query]);
 
   function handleSubmit(e) {
@@ -59,7 +69,7 @@ export default function SearchPage() {
         <SearchIcon size={20} />
         <input
           autoFocus
-          placeholder="Search any Telugu, Tamil, Hindi, or English song..."
+          placeholder="Search any song, artist, album or movie..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
         />
@@ -68,7 +78,16 @@ export default function SearchPage() {
 
       {!query && <ExploreTiles onPick={(term) => navigate(`/search?q=${encodeURIComponent(term)}`)} />}
 
-      {query && albumMatches.length > 0 && (
+      {query && collections.length > 0 && (
+        <>
+          <h3 className="search-section-title">Albums &amp; Playlists</h3>
+          <div className="media-row no-scrollbar">
+            {collections.map((item) => <MediaCard key={`${item.type}:${item.id}`} item={item} />)}
+          </div>
+        </>
+      )}
+
+      {query && albumMatches.length > 0 && collections.length === 0 && (
         <>
           <h3 className="search-section-title">Albums</h3>
           <div className="playlist-grid" style={{ marginBottom: 8 }}>
@@ -98,12 +117,12 @@ export default function SearchPage() {
 
       {query && (
         <>
-          <h3 className="search-section-title">More results</h3>
+          <h3 className="search-section-title">Songs</h3>
           {saavnResults === null && (
             <div className="search-grid">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="song-card-skeleton">
-                  <div className="skeleton" style={{ width: '100%', aspectRatio: '16 / 9' }} />
+                  <div className="skeleton" style={{ width: '100%', aspectRatio: '1 / 1' }} />
                   <div className="skeleton" style={{ width: '80%', height: 14 }} />
                 </div>
               ))}

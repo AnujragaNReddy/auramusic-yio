@@ -1,39 +1,96 @@
 :root {
-  /* Exact palette per spec — neutral, premium base; accent is dynamic,
-     derived per-track from album artwork, and used sparingly rather than
-     painting every element. */
-  --bg: #09090d;
-  --surface: #121217;
-  --surface-elevated: #18181f;
-  --border: #232329;
-  --text: #ffffff;
-  --text-dim: #9b9ba5;
-  --text-faint: #66666f;
-  --accent: #7c8cff;
-  --accent-soft: #7c8cff;
-  --on-accent: #0a0a0d;
-  --panel-bg: rgba(18, 18, 23, 0.92);
-  /* Aliases for the previous token names (--brand-1/2, --on-brand,
-     --surface-strong, --text-dim's old sibling) so components written
-     against the earlier theme keep working without a file-by-file rename. */
-  --brand-1: var(--accent);
-  --brand-2: var(--accent);
-  --on-brand: var(--on-accent);
-  --surface-strong: var(--surface-elevated);
-  --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --sidebar-w: 240px;
+  /* Layout tokens. Colours, fonts and shape come from the active theme
+     (themes/themes.js), set as inline variables on <html> by
+     themes/applyTheme.js; the block below is only the fallback look. */
+  --font: 'Nunito', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: var(--font);
+  --display-adjust: none;
+  --display-case: none;
+  --rs: 1.15;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+  --border-w: 1px;
+  --blur: 14px;
+  --radius-sm: calc(12px * var(--rs));
+  --radius-md: calc(18px * var(--rs));
+  --radius-lg: calc(26px * var(--rs));
+  --sidebar-w: 248px;
   --player-panel-w: 340px;
-  --header-h: 72px;
+  --header-h: 84px;
   --miniplayer-h: 88px;
   --space-1: 6px;
   --space-2: 12px;
   --space-3: 20px;
   --space-4: 32px;
-  --space-5: 48px;
+  --space-5: 44px;
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Aliases kept so components written against older token names work. */
+  --brand-1: var(--accent);
+  --brand-2: var(--accent);
+  --on-brand: var(--on-accent);
+  --surface-strong: var(--surface-elevated);
+  --accent-soft: var(--accent);
+}
+
+/* ── Fallback (Slate Breeze) until the theme script runs ─────────────── */
+:root {
+  color-scheme: light;
+  --bg: #b4c2d1;
+  --bg-image:
+    radial-gradient(1200px 600px at 85% -10%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(900px 700px at -10% 110%, rgba(56, 84, 116, 0.25), transparent 60%),
+    linear-gradient(165deg, #c9d4df 0%, #b0bfcf 55%, #a3b3c5 100%);
+  --surface: #dfe6ee;
+  --surface-elevated: #eef2f7;
+  --border: #c2ceda;
+  --text: #1c2a3b;
+  --text-dim: #45566a;
+  --text-faint: #627285;
+  --accent: #2c7a85;
+  --accent-strong: #1f5e67;
+  --on-accent: #ffffff;
+  --panel-bg: rgba(206, 217, 229, 0.82);
+  --glass: rgba(232, 238, 245, 0.55);
+  --glass-strong: rgba(240, 244, 249, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --shadow-card: 0 12px 30px rgba(31, 48, 70, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 6px rgba(31, 48, 70, 0.06);
+  --shadow-pop: 0 6px 14px rgba(31, 48, 70, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+
+  --sidebar-bg: linear-gradient(180deg, #364b63 0%, #26384d 100%);
+  --sidebar-text: #d7e2ec;
+  --sidebar-text-dim: #a9bacb;
+  --sidebar-active-bg: linear-gradient(180deg, #f1f6fa 0%, #cbd9e5 100%);
+  --sidebar-active-text: #1d3047;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+
+  --hero-bg:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 9px),
+    linear-gradient(135deg, #43586f 0%, #2c3e53 100%);
+  --hero-text: #f3f7fb;
+  --hero-text-dim: #cbd8e5;
+  --hero-shelf: #24364a;
+
+  --stat-1-bg: linear-gradient(160deg, #9fdad2 0%, #63b2aa 100%);
+  --stat-1-icon: #2a7c7e;
+  --stat-2-bg: linear-gradient(160deg, rgba(240, 245, 250, 0.85), rgba(214, 225, 236, 0.8));
+  --stat-2-icon: #5c7c99;
+  --stat-3-bg: linear-gradient(160deg, #f1f8fd 0%, #c8deee 100%);
+  --stat-3-icon: #4c86ad;
+  --stat-4-bg: linear-gradient(160deg, #b3b4e0 0%, #8d8fc7 100%);
+  --stat-4-icon: #5a5ca3;
+  --stat-text: #142233;
+  --stat-sub: #24485a;
+
+  --chart-bar: #2c7a85;
+  --chart-bar-dim: #8fb3c0;
+  --chart-grid: rgba(28, 42, 59, 0.12);
+
+  --promo-bg: linear-gradient(180deg, #41566e 0%, #2b3d52 100%);
+  --promo-text: #eef4f9;
+  --promo-btn-bg: linear-gradient(180deg, #4b9aa4, #2c7a85);
+  --promo-btn-text: #ffffff;
+  --discover-bg: var(--glass);
+  --discover-text: var(--text);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -55,6 +112,8 @@ html, body, #root {
 
 body {
   background: var(--bg);
+  background-image: var(--bg-image);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font);
   overflow-x: hidden;
@@ -62,9 +121,11 @@ body {
 }
 
 h1, h2, h3, h4 {
-  font-family: var(--font);
+  font-family: var(--font-display);
+  text-transform: var(--display-case);
+  font-size-adjust: var(--display-adjust);
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 
@@ -106,8 +167,8 @@ img {
   width: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--surface-elevated);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: calc(8px * var(--rs));
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -165,7 +226,7 @@ img {
   align-items: center;
   gap: 6px;
   padding: 9px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-dim);
@@ -175,8 +236,8 @@ img {
   min-height: 40px;
 }
 .pill.active {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--accent);
+  color: var(--on-accent);
   border-color: transparent;
   font-weight: 700;
 }
@@ -187,7 +248,7 @@ img {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   color: var(--text-dim);
   transition: background 0.15s var(--ease), color 0.15s var(--ease);
 }
@@ -205,9 +266,10 @@ img {
   justify-content: center;
   gap: 8px;
   padding: 12px 26px;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--bg);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-pop);
   font-weight: 700;
   font-size: 14.5px;
   min-height: 44px;
@@ -222,7 +284,7 @@ img {
   justify-content: center;
   gap: 8px;
   padding: 12px 24px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-elevated);
   color: var(--text);
   font-weight: 600;
@@ -281,3 +343,58 @@ img {
   0% { background-position: 100% 50%; }
   100% { background-position: 0 50%; }
 }
+
+/* ---------- themed surfaces (dashboard look) ---------- */
+.glass-card {
+  background: var(--glass);
+  border: var(--border-w) solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(var(--blur)) saturate(1.1);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.1);
+}
+
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-strong);
+  border: var(--border-w) solid var(--glass-border);
+  box-shadow: var(--shadow-pop);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  min-height: 32px;
+}
+.chip-btn:hover { filter: brightness(1.03); }
+
+.round-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--radius-round);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-pop);
+  transition: transform 0.15s var(--ease);
+}
+.round-play:hover { transform: scale(1.07); }
+.round-play svg { margin-left: 2px; }
+.round-play.is-pause svg { margin-left: 0; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

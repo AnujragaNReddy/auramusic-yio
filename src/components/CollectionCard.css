@@ -32,7 +32,7 @@
   bottom: 10px;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--accent);
   color: var(--on-accent);
   display: flex;

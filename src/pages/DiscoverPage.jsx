@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Play } from 'lucide-react';
 import { MOODS_WITH_TRACKS } from '../lib/moods.js';
 import { CURATED_ALBUMS, CURATED_TRACKS } from '../lib/curatedSongs.js';
+import { getHomeFeed } from '../api/jiosaavn.js';
+import MediaCard from '../components/MediaCard.jsx';
 import { usePlayer } from '../store/PlayerContext.jsx';
 import { cleanTitle } from '../lib/titleClean.js';
 import SongCard from '../components/SongCard.jsx';
@@ -10,12 +12,36 @@ import './DiscoverPage.css';
 
 const FEATURED_ALBUM = CURATED_ALBUMS[0];
 const MORE_ALBUMS = CURATED_ALBUMS.slice(1, 5);
-const TRENDING = CURATED_TRACKS.slice(0, 5);
+
+function MediaRow({ title, items }) {
+  if (!items?.length) return null;
+  return (
+    <>
+      <h2 className="section-title">{title}</h2>
+      <div className="media-row no-scrollbar">
+        {items.map((item) => <MediaCard key={`${item.type}:${item.id}`} item={item} />)}
+      </div>
+    </>
+  );
+}
 
 export default function DiscoverPage() {
   const [moodId, setMoodId] = useState(MOODS_WITH_TRACKS[0].id);
   const { currentTrack, isPlaying, playQueue } = usePlayer();
   const mood = MOODS_WITH_TRACKS.find((m) => m.id === moodId);
+  // Live JioSaavn feed for the listener's languages; the curated picks
+  // below stay as an offline fallback.
+  const [feed, setFeed] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    getHomeFeed().then((f) => alive && setFeed(f)).catch(() => alive && setFeed({}));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const live = Boolean(feed?.charts?.length || feed?.newAlbums?.length);
+  const freshSongs = feed?.newSongs?.length ? feed.newSongs : feed?.trendingSongs || [];
+  const TRENDING = (freshSongs.length ? freshSongs : CURATED_TRACKS).slice(0, 10);
 
   return (
     <div className="discover-page">
@@ -43,6 +69,13 @@ export default function DiscoverPage() {
         </div>
       )}
 
+      <MediaRow title="Top Charts" items={feed?.charts} />
+      <MediaRow title="New Releases" items={feed?.newAlbums?.length ? feed.newAlbums : feed?.trendingAlbums} />
+      <MediaRow title="Trending Playlists" items={[...(feed?.trendingPlaylists || []), ...(feed?.topPlaylists || [])]} />
+      {feed === null && <div className="skeleton" style={{ height: 220, marginTop: 32 }} />}
+
+      {feed !== null && !live && (
+      <>
       <h2 className="section-title">New Releases</h2>
       <div className="new-release-row">
         {FEATURED_ALBUM && (
@@ -65,7 +98,10 @@ export default function DiscoverPage() {
         </div>
       </div>
 
-      <h2 className="section-title">Trending Now</h2>
+      </>
+      )}
+
+      <h2 className="section-title">{freshSongs.length ? 'Fresh Songs' : 'Trending Now'}</h2>
       <div className="trending-list">
         {TRENDING.map((track, i) => (
           <button key={track.id} className="trending-row" onClick={() => playQueue(TRENDING, i)}>

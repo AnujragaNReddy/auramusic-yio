@@ -17,7 +17,7 @@
 .song-card-art {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 1 / 1;
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--surface);
@@ -30,7 +30,7 @@
      are 16:9) — "contain" guarantees the whole image is always visible so
      text baked into the thumbnail (song titles, "X million views" banners)
      never gets cropped off, at the cost of occasional thin letterboxing. */
-  object-fit: contain;
+  object-fit: cover;
   transition: transform 0.35s ease;
 }
 .song-card:hover .song-card-art img {
@@ -80,7 +80,7 @@
   right: 8px;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   display: flex;
   align-items: center;
   justify-content: center;
