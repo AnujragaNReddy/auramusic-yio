@@ -21,7 +21,7 @@
   position: relative;
   width: 48px;
   height: 48px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -79,7 +79,7 @@
 }
 .recent-card-progress {
   height: 3px;
-  border-radius: 3px;
+  border-radius: calc(3px * var(--rs));
   background: var(--surface-elevated);
   margin-top: 4px;
   overflow: hidden;

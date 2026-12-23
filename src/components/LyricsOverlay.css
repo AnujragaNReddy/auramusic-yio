@@ -11,13 +11,13 @@
   inset: -10%;
   background-size: cover;
   background-position: center;
-  filter: blur(50px) brightness(0.3);
+  filter: blur(50px) brightness(1);
   transform: scale(1.1);
 }
 .lyrics-scrim {
   position: absolute;
   inset: 0;
-  background: rgba(9, 9, 13, 0.75);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
 }
 .lyrics-content {
   position: relative;

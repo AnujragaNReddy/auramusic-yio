@@ -2,15 +2,36 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 
 const LibraryContext = createContext(null);
 const STORAGE_KEY = 'aura.library.v1';
+const EMPTY_STATS = { plays: 0, days: {}, langs: {}, artists: {} };
+
+/** Local-time YYYY-MM-DD, the key listening stats are bucketed by. */
+export function dayKey(date = new Date()) {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// Saved tracks only need what's needed to show and re-resolve them; stream
+// URLs are kept too (they don't expire) so they play without a lookup.
+function slim(track) {
+  const { id, title, artist, channel, album, albumId, language, year, durationSec, thumbnail, url, urls } = track;
+  return { id, title, artist, channel: channel || artist, album, albumId, language, year, durationSec, thumbnail, url, urls };
+}
 
 function loadInitial() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { liked: [], playlists: [], recent: [], savedAlbumIds: [], ...JSON.parse(raw) };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        liked: [], playlists: [], recent: [], savedAlbumIds: [],
+        ...parsed,
+        stats: { ...EMPTY_STATS, ...(parsed.stats || {}) },
+      };
+    }
   } catch {
     /* ignore corrupt storage */
   }
-  return { liked: [], playlists: [], recent: [], savedAlbumIds: [] };
+  return { liked: [], playlists: [], recent: [], savedAlbumIds: [], stats: EMPTY_STATS };
 }
 
 export function LibraryProvider({ children }) {
@@ -27,14 +48,51 @@ export function LibraryProvider({ children }) {
   const toggleLike = useCallback((track) => {
     setState((s) => {
       const exists = s.liked.some((t) => t.id === track.id);
-      return { ...s, liked: exists ? s.liked.filter((t) => t.id !== track.id) : [track, ...s.liked] };
+      return {
+        ...s,
+        liked: exists ? s.liked.filter((t) => t.id !== track.id) : [{ ...slim(track), likedAt: Date.now() }, ...s.liked],
+      };
     });
   }, []);
 
   const isLiked = useCallback((id) => state.liked.some((t) => t.id === id), [state.liked]);
 
   const addRecent = useCallback((track) => {
-    setState((s) => ({ ...s, recent: [track, ...s.recent.filter((t) => t.id !== track.id)].slice(0, 30) }));
+    setState((s) => ({
+      ...s,
+      recent: [{ ...slim(track), playedAt: Date.now() }, ...s.recent.filter((t) => t.id !== track.id)].slice(0, 30),
+    }));
+  }, []);
+
+  // A play counts once per track start (PlayerContext calls this when audio
+  // actually starts, not when a song is merely queued).
+  const recordPlay = useCallback((track) => {
+    setState((s) => {
+      const st = s.stats;
+      const key = dayKey();
+      const day = st.days[key] || { sec: 0, plays: 0 };
+      const lang = (track.language || 'other').toLowerCase();
+      const artist = (track.artist || '').split(',')[0].trim();
+      return {
+        ...s,
+        stats: {
+          ...st,
+          plays: st.plays + 1,
+          days: { ...st.days, [key]: { ...day, plays: day.plays + 1 } },
+          langs: { ...st.langs, [lang]: (st.langs[lang] || 0) + 1 },
+          artists: artist ? { ...st.artists, [artist]: (st.artists[artist] || 0) + 1 } : st.artists,
+        },
+      };
+    });
+  }, []);
+
+  const addListenSeconds = useCallback((sec) => {
+    if (!(sec > 0)) return;
+    setState((s) => {
+      const key = dayKey();
+      const day = s.stats.days[key] || { sec: 0, plays: 0 };
+      return { ...s, stats: { ...s.stats, days: { ...s.stats.days, [key]: { ...day, sec: day.sec + sec } } } };
+    });
   }, []);
 
   const createPlaylist = useCallback((name) => {
@@ -51,7 +109,7 @@ export function LibraryProvider({ children }) {
     setState((s) => ({
       ...s,
       playlists: s.playlists.map((p) =>
-        p.id === playlistId && !p.tracks.some((t) => t.id === track.id) ? { ...p, tracks: [...p.tracks, track] } : p
+        p.id === playlistId && !p.tracks.some((t) => t.id === track.id) ? { ...p, tracks: [...p.tracks, slim(track)] } : p
       ),
     }));
   }, []);
@@ -77,6 +135,9 @@ export function LibraryProvider({ children }) {
     liked: state.liked,
     playlists: state.playlists,
     recent: state.recent,
+    stats: state.stats,
+    recordPlay,
+    addListenSeconds,
     toggleLike,
     isLiked,
     addRecent,

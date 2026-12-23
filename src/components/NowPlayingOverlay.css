@@ -20,8 +20,8 @@
   background-size: cover;
   background-position: center;
   /* Kept at very low opacity per spec — a faint presence, not a wash. */
-  filter: blur(70px) saturate(1.1) brightness(0.4);
-  opacity: 0.6;
+  filter: blur(70px) saturate(1.25) brightness(1.05);
+  opacity: 0.55;
   transform: scale(1.1);
   transition: background-image 0.6s ease;
 }
@@ -29,7 +29,7 @@
 .now-playing-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(9, 9, 13, 0.5) 0%, rgba(9, 9, 13, 0.92) 70%, var(--bg) 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 35%, transparent) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 70%, var(--bg) 100%);
 }
 
 .now-playing-head {
@@ -57,18 +57,80 @@
   overflow-y: auto;
 }
 
+.np-stage {
+  position: relative;
+  /* Matches BeatVisualizer's "frame" geometry: the cassette is 64% wide, centred. */
+  width: min(680px, 96vw, calc(58vh / 0.78));
+  aspect-ratio: 1 / 0.78;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.np-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* A soft light behind the art that swells with the bass and flares on beats. */
+.np-glow {
+  position: absolute;
+  inset: 24% 20%;
+  border-radius: 30%;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  opacity: calc(0.18 + var(--bass, 0) * 0.5 + var(--beat, 0) * 0.25);
+  transform: scale(calc(1 + var(--bass, 0) * 0.35 + var(--beat, 0) * 0.12));
+  filter: blur(30px);
+  pointer-events: none;
+}
+.np-strip {
+  width: min(460px, 88vw);
+  height: 54px;
+  margin: -6px 0 -8px;
+}
+.now-playing-backdrop {
+  filter: blur(70px) saturate(1.25) brightness(calc(1.05 + var(--beat, 0) * 0.18));
+}
+.np-head-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.np-bpm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.np-bpm i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(calc(0.7 + var(--beat, 0) * 0.9));
+  box-shadow: 0 0 calc(var(--beat, 0) * 10px) var(--accent);
+}
+
 .art-card {
-  width: min(320px, 60vw);
+  position: relative;
+  width: 64%;
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 24px 60px rgba(20, 30, 50, 0.35);
   transform: scale(0.96);
   transition: transform 2s ease;
 }
 .art-card.is-playing {
-  transform: scale(1);
-  animation: art-breathe 6s ease-in-out infinite;
+  /* Kicks on every beat instead of a slow breathe. */
+  transform: scale(calc(1 + var(--beat, 0) * 0.035));
+  transition: transform 0.06s linear;
 }
 @keyframes art-breathe {
   0%, 100% { transform: scale(1); }
@@ -115,13 +177,13 @@
   position: relative;
   flex: 1;
   height: 4px;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--rs));
   background: var(--surface-elevated);
   cursor: pointer;
 }
 .np-timeline-fill {
   height: 100%;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--rs));
   background: var(--accent);
 }
 .np-timeline-thumb {
@@ -129,7 +191,7 @@
   top: 50%;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--text);
   transform: translate(-50%, -50%);
   opacity: 0;
@@ -154,7 +216,7 @@
 .play-btn-lg {
   width: 68px;
   height: 68px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -210,3 +272,21 @@
   font-weight: 600;
   color: var(--accent);
 }
+
+/* ── cassette ── */
+.cassette {
+  position: relative;
+  width: 64%;
+  transform-origin: 50% 60%;
+  filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.45));
+  will-change: transform;
+}
+.cassette svg { display: block; width: 100%; height: auto; }
+.cas-shell { fill: color-mix(in srgb, var(--accent) 16%, #1d1b22); }
+.cas-bottom { fill: color-mix(in srgb, var(--accent) 10%, #141218); }
+.cas-stripe { fill: var(--accent); }
+.cas-stripe-2 { fill: var(--viz-2, var(--accent)); opacity: 0.85; }
+.cas-title { font-family: var(--font-display); font-size: 17px; font-weight: 800; fill: #2b2622; }
+.cas-artist { font-family: var(--font); font-size: 12.5px; font-weight: 600; fill: #6b6256; }
+.cas-side { font-family: var(--font-display); font-size: 30px; font-weight: 900; fill: var(--accent); }
+.cas-led { fill: #ff4d4d; filter: drop-shadow(0 0 6px #ff4d4d); }
