@@ -44,3 +44,10 @@
 .onb-google:empty { display: none; }
 .onb-google { display: flex; flex-direction: column; gap: 8px; }
 .onb-signed { font-size: 13px; font-weight: 700; color: var(--text-dim); }
+
+.onb-avatar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.onb-avatar .onb-label { width: 100%; }
+.onb-avatar-opt { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; border-radius: var(--radius-pill); border: 2px solid var(--border); background: var(--surface); }
+.onb-avatar-opt svg { width: 44px; height: 44px; border-radius: var(--radius-round); background: var(--surface-elevated); }
+.onb-avatar-opt small { font-size: 14px; font-weight: 800; color: var(--text); }
+.onb-avatar-opt.selected { border-color: var(--accent); }

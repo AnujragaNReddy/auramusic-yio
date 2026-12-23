@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Play, Pause, Music2, Heart, Clock3, Flame, Loader2 } from 'lucide-react';
-import { getHomeFeed, getPlaylist, getSimilarSongs } from '../api/jiosaavn.js';
+import { getHomeFeed, getPlaylist, getSimilarSongs, searchJioSaavnSongs } from '../api/jiosaavn.js';
 import { CURATED_TRACKS } from '../lib/curatedSongs.js';
 import { summarize, formatHours } from '../lib/listeningStats.js';
 import { cleanTitle } from '../lib/titleClean.js';
@@ -47,8 +47,10 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { recent, liked, stats } = useLibrary();
   const { currentTrack, isPlaying, playQueue, togglePlay } = usePlayer();
-  const { displayName, theme, beatFx } = useProfile();
+  const { displayName, theme, beatFx, languages } = useProfile();
   const heroRef = useRef(null);
+  /** Only songs in the listener's languages (songs without a language tag are kept). */
+  const inMyLanguages = (list) => (list || []).filter((t) => !t.language || languages.includes(String(t.language).toLowerCase()));
   useBeatVars(heroRef, beatFx !== false);
   const [feed, setFeed] = useState(null);
   const [busy, setBusy] = useState('');
@@ -65,14 +67,19 @@ export default function HomePage() {
 
   // Today's mix rotates through the live charts for your languages.
   const charts = feed?.charts?.length ? feed.charts : feed?.topPlaylists || [];
-  const dailyMix = charts.length ? charts[dayOfYear() % charts.length] : null;
+  // Prefer charts named after the listener's languages: the feed also
+  // carries all-India charts ("India Superhits", "Trending Today") that mix
+  // every language.
+  const ownCharts = charts.filter((c) => languages.some((l) => (c.title || '').toLowerCase().includes(l)));
+  const mixPool = ownCharts.length ? ownCharts : charts;
+  const dailyMix = mixPool.length ? mixPool[dayOfYear() % mixPool.length] : null;
 
   const hasRecent = recent.length > 0;
   const listTitle = hasRecent ? 'Recently Played' : 'Trending Now';
   const listTracks = hasRecent
     ? recent.slice(0, 3)
-    : (feed?.newSongs?.length ? feed.newSongs : feed?.trendingSongs?.length ? feed.trendingSongs : CURATED_TRACKS).slice(0, 3);
-  const listSource = hasRecent ? recent : feed?.newSongs?.length ? feed.newSongs : CURATED_TRACKS;
+    : inMyLanguages(feed?.newSongs?.length ? feed.newSongs : feed?.trendingSongs?.length ? feed.trendingSongs : CURATED_TRACKS).slice(0, 3);
+  const listSource = hasRecent ? recent : inMyLanguages(feed?.newSongs?.length ? feed.newSongs : feed?.trendingSongs?.length ? feed.trendingSongs : CURATED_TRACKS);
 
   async function playPlaylist(pl, label) {
     setBusy(label);
@@ -87,21 +94,28 @@ export default function HomePage() {
   }
 
   async function playSomething() {
-    if (dailyMix) {
-      setBusy('hero');
-      try {
-        const data = await getPlaylist(dailyMix.id);
-        if (data.songs?.length) {
-          playQueue(shuffled(data.songs), 0);
-          return;
-        }
-      } catch {
-        /* curated fallback */
-      } finally {
-        setBusy('');
+    setBusy('hero');
+    try {
+      let pool = [];
+      if (dailyMix) {
+        const data = await getPlaylist(dailyMix.id).catch(() => null);
+        pool = inMyLanguages(data?.songs);
       }
+      // Top up from the feed's own-language trending and new songs.
+      if (pool.length < 8) pool = [...pool, ...inMyLanguages(feed?.trendingSongs), ...inMyLanguages(feed?.newSongs)];
+      // No live feed (or too little): the curated picks in these languages,
+      // then a search for hits in each language.
+      if (pool.length < 8) pool = [...pool, ...inMyLanguages(CURATED_TRACKS)];
+      if (pool.length < 8) {
+        const found = await Promise.all(languages.slice(0, 3).map((l) => searchJioSaavnSongs(`${l} hits`).catch(() => [])));
+        pool = [...pool, ...inMyLanguages(found.flat())];
+      }
+      const seen = new Set();
+      pool = pool.filter((t) => t && !seen.has(t.id) && seen.add(t.id));
+      if (pool.length) playQueue(shuffled(pool), 0);
+    } finally {
+      setBusy('');
     }
-    playQueue(shuffled(CURATED_TRACKS), 0);
   }
 
   async function exploreForYou() {

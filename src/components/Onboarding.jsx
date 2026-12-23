@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useProfile } from '../store/ProfileContext.jsx';
 import ThemePicker from './ThemePicker.jsx';
+import { AvatarArt } from './Illustrations.jsx';
 import { SignInChoices } from './SignIn.jsx';
 import { useAuth } from '../store/AuthContext.jsx';
 import './Onboarding.css';
 
 /** First visit: a name and a theme. Both can be changed any time in Settings. */
 export default function Onboarding() {
-  const { needsOnboarding, updateProfile, name: savedName, theme } = useProfile();
+  const { needsOnboarding, updateProfile, name: savedName, theme, avatar } = useProfile();
   const [name, setName] = useState(savedName);
   const { user, error, dialog } = useAuth();
   // Signing in with Google fills the name in.
@@ -40,6 +41,22 @@ export default function Onboarding() {
           <span>Your name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Aryan" maxLength={24} autoFocus />
         </label>
+
+        <div className="onb-avatar" role="radiogroup" aria-label="Your character">
+          <span className="onb-label">Your character</span>
+          {[
+            ['boy', 'Boy'],
+            ['girl', 'Girl'],
+          ].map(([value, label]) => {
+            const on = (avatar === 'girl' ? 'girl' : 'boy') === value;
+            return (
+              <button key={value} type="button" role="radio" aria-checked={on} className={`onb-avatar-opt ${on ? 'selected' : ''}`} onClick={() => updateProfile({ avatar: value })}>
+                <AvatarArt theme={theme} character={value} />
+                <small>{label}</small>
+              </button>
+            );
+          })}
+        </div>
 
         <div className="onb-themes">
           <span className="onb-label">Theme: <strong>{theme.name}</strong></span>
