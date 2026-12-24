@@ -15,7 +15,7 @@
 // phone also removes it on the laptop instead of the merge bringing it back.
 // Tombstones are dropped after 90 days.
 
-export const EMPTY_STATS = { plays: 0, days: {}, langs: {}, artists: {} };
+export const EMPTY_STATS = { plays: 0, days: {}, langs: {}, artists: {}, tracks: {} };
 const TOMBSTONE_TTL = 90 * 864e5;
 const RECENT_MAX = 30;
 
@@ -52,7 +52,7 @@ function mergeKeyed(listA = [], listB = [], gone, stamp) {
 }
 
 function sumStats(list) {
-  const out = { plays: 0, days: {}, langs: {}, artists: {} };
+  const out = { plays: 0, days: {}, langs: {}, artists: {}, tracks: {} };
   for (const s of list) {
     if (!s) continue;
     out.plays += s.plays || 0;
@@ -62,6 +62,13 @@ function sumStats(list) {
     }
     for (const [k, n] of Object.entries(s.langs || {})) out.langs[k] = (out.langs[k] || 0) + n;
     for (const [k, n] of Object.entries(s.artists || {})) out.artists[k] = (out.artists[k] || 0) + n;
+    // Per-song taste: plays and seconds add up across devices, latest play wins.
+    for (const [id, t] of Object.entries(s.tracks || {})) {
+      const cur = out.tracks[id];
+      out.tracks[id] = cur
+        ? { ...cur, ...t, p: (cur.p || 0) + (t.p || 0), s: (cur.s || 0) + (t.s || 0), t: Math.max(cur.t || 0, t.t || 0) }
+        : { ...t };
+    }
   }
   return out;
 }
