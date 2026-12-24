@@ -26,6 +26,30 @@ function slim(track) {
   return { id, title, artist, channel: channel || artist, album, albumId, language, year, durationSec, thumbnail, url, urls };
 }
 
+// Per-song listening record: p plays, s seconds heard, t last played (ms),
+// a first artist, l language, d duration (s). Kept to the strongest songs.
+const TRACKS_MAX = 300;
+function touchTrack(tracks = {}, track, add) {
+  const cur = tracks[track.id] || { p: 0, s: 0 };
+  const next = {
+    ...tracks,
+    [track.id]: {
+      p: cur.p + (add.p || 0),
+      s: Math.round(cur.s + (add.s || 0)),
+      t: Date.now(),
+      a: (track.artist || track.channel || '').split(',')[0].trim(),
+      l: (track.language || '').toLowerCase(),
+      d: track.durationSec || cur.d || 0,
+    },
+  };
+  const ids = Object.keys(next);
+  if (ids.length <= TRACKS_MAX + 40) return next;
+  // Drop the weakest: little listening, long ago.
+  const score = (r) => r.s / 60 + r.p * 2 - (Date.now() - r.t) / (30 * 864e5);
+  ids.sort((x, y) => score(next[y]) - score(next[x]));
+  return Object.fromEntries(ids.slice(0, TRACKS_MAX).map((id) => [id, next[id]]));
+}
+
 const emptyLibrary = () => ({
   liked: [], likedGone: {}, playlists: [], playlistsGone: {}, albums: {}, albumsGone: {}, recent: [],
   stats: EMPTY_STATS, otherStats: {}, ownerUid: null,
@@ -221,6 +245,7 @@ export function LibraryProvider({ children }) {
   const recordPlay = useCallback((track) => {
     setState((s) => {
       const st = s.stats;
+      const tracks = touchTrack(st.tracks, track, { p: 1 });
       const key = dayKey();
       const day = st.days[key] || { sec: 0, plays: 0 };
       const lang = (track.language || 'other').toLowerCase();
@@ -233,17 +258,27 @@ export function LibraryProvider({ children }) {
           days: { ...st.days, [key]: { ...day, plays: day.plays + 1 } },
           langs: { ...st.langs, [lang]: (st.langs[lang] || 0) + 1 },
           artists: artist ? { ...st.artists, [artist]: (st.artists[artist] || 0) + 1 } : st.artists,
+          tracks,
         },
       };
     });
   }, []);
 
-  const addListenSeconds = useCallback((sec) => {
+  // `track` (when known) also credits the seconds to that song, so "Play
+  // Something" can tell songs listened to the end from ones skipped.
+  const addListenSeconds = useCallback((sec, track) => {
     if (!(sec > 0)) return;
     setState((s) => {
       const key = dayKey();
       const day = s.stats.days[key] || { sec: 0, plays: 0 };
-      return { ...s, stats: { ...s.stats, days: { ...s.stats.days, [key]: { ...day, sec: day.sec + sec } } } };
+      return {
+        ...s,
+        stats: {
+          ...s.stats,
+          days: { ...s.stats.days, [key]: { ...day, sec: day.sec + sec } },
+          tracks: track?.id ? touchTrack(s.stats.tracks, track, { s: sec }) : s.stats.tracks,
+        },
+      };
     });
   }, []);
 

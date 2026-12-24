@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Play, Pause, Music2, Heart, Clock3, Flame, Loader2 } from 'lucide-react';
 import { getHomeFeed, getPlaylist, getSimilarSongs, searchJioSaavnSongs } from '../api/jiosaavn.js';
 import { CURATED_TRACKS } from '../lib/curatedSongs.js';
+import { buildForYouQueue, tasteProfile } from '../lib/forYou.js';
 import { summarize, formatHours } from '../lib/listeningStats.js';
 import { cleanTitle } from '../lib/titleClean.js';
 import { useLibrary } from '../store/LibraryContext.jsx';
@@ -54,6 +55,7 @@ export default function HomePage() {
   useBeatVars(heroRef, beatFx !== false);
   const [feed, setFeed] = useState(null);
   const [busy, setBusy] = useState('');
+  const [pickedFrom, setPickedFrom] = useState([]);
 
   useEffect(() => {
     let alive = true;
@@ -93,26 +95,27 @@ export default function HomePage() {
     }
   }
 
+  // A new mix from the listener's taste each press (see lib/forYou.js).
   async function playSomething() {
     setBusy('hero');
     try {
-      let pool = [];
-      if (dailyMix) {
-        const data = await getPlaylist(dailyMix.id).catch(() => null);
-        pool = inMyLanguages(data?.songs);
+      const profile = tasteProfile({ stats, liked, recent, languages });
+      const { queue, basedOn } = await buildForYouQueue({
+        profile,
+        languages,
+        feed,
+        recent,
+        curated: CURATED_TRACKS,
+        api: {
+          similar: getSimilarSongs,
+          search: (q, opts) => searchJioSaavnSongs(q, { limit: 30, ...opts }),
+          chart: (id) => getPlaylist(id).then((d) => d?.songs || []),
+        },
+      });
+      if (queue.length) {
+        playQueue(queue, 0);
+        setPickedFrom(basedOn);
       }
-      // Top up from the feed's own-language trending and new songs.
-      if (pool.length < 8) pool = [...pool, ...inMyLanguages(feed?.trendingSongs), ...inMyLanguages(feed?.newSongs)];
-      // No live feed (or too little): the curated picks in these languages,
-      // then a search for hits in each language.
-      if (pool.length < 8) pool = [...pool, ...inMyLanguages(CURATED_TRACKS)];
-      if (pool.length < 8) {
-        const found = await Promise.all(languages.slice(0, 3).map((l) => searchJioSaavnSongs(`${l} hits`).catch(() => [])));
-        pool = [...pool, ...inMyLanguages(found.flat())];
-      }
-      const seen = new Set();
-      pool = pool.filter((t) => t && !seen.has(t.id) && seen.add(t.id));
-      if (pool.length) playQueue(shuffled(pool), 0);
     } finally {
       setBusy('');
     }
@@ -141,7 +144,11 @@ export default function HomePage() {
         <MusicNotes className="dash-hero-notes" />
         <div className="dash-hero-text">
           <h2>{greeting()}, {displayName}!</h2>
-          <p>Time for your next track!</p>
+          <p>
+            {pickedFrom.length
+              ? `A new mix around ${pickedFrom.slice(0, 2).join(' & ')}${pickedFrom.length > 2 ? ' and more' : ''}`
+              : 'Time for your next track!'}
+          </p>
           <button className="dash-hero-btn" onClick={playSomething} disabled={busy === 'hero'}>
             {busy === 'hero' ? <Loader2 size={18} className="spin" /> : <Play size={18} fill="currentColor" />}
             Play Something

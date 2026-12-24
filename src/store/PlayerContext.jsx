@@ -62,7 +62,7 @@ export function PlayerProvider({ children }) {
   const failuresRef = useRef(0);
   const countedRef = useRef(false); // has this load been counted as a play yet?
   const noticeTimerRef = useRef(null);
-  const listenRef = useRef({ last: 0, pending: 0 });
+  const listenRef = useRef({ last: 0, pending: 0, track: null });
 
   const showNotice = useCallback((message) => {
     setNotice(message);
@@ -210,7 +210,8 @@ export function PlayerProvider({ children }) {
     const flushListening = (force) => {
       const l = listenRef.current;
       if (l.pending >= (force ? 1 : 10)) {
-        addListenSeconds(Math.round(l.pending));
+        // Credit the song these seconds were heard on (feeds "Play Something").
+        addListenSeconds(Math.round(l.pending), l.track);
         l.pending = 0;
       }
     };
@@ -219,6 +220,9 @@ export function PlayerProvider({ children }) {
       // Only real playback counts towards "hours listened": small forward
       // steps between ticks, never seeks.
       const l = listenRef.current;
+      const track = queueRef.current[indexRef.current] || null;
+      if (l.track && track && l.track.id !== track.id) flushListening(true);
+      l.track = track;
       const delta = audio.currentTime - l.last;
       if (!audio.paused && delta > 0 && delta < 2) l.pending += delta;
       l.last = audio.currentTime;
